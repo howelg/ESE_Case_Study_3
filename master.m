@@ -19,6 +19,22 @@ clinical.blurry = 3;
 
 Q = zeros((bench.q)*4, 2);
 
+<<<<<<< HEAD
+=======
+%% Making P 
+
+P = zeros(bench.n, 2);
+for i = 1:bench.p
+    for j = 1:bench.p
+        k = i + (j-1)*(bench.p);
+        l = (j-0.5)/bench.p;
+        r = 1- ((i - 0.5)/bench.p);
+        P(k, :) = [l, r];
+    end
+end
+
+
+>>>>>>> master
 % "Snapped" Spread
 for i = 1:bench.q
     Q(i,1) = 2/16 + (i) / 16;
