@@ -29,19 +29,6 @@ sensors(q+1:2*q, :)    = [ones(q, 1), spacing];
 sensors(2*q+1:3*q, :)  = [spacing, ones(q, 1)];
 sensors(3*q+1:4*q, 2)  = spacing;
 
-hold on;
-plot(sensors(:, 1), sensors(:, 2), 'o');
-
-% for i = 1:bench.q
-%     start_index = (i - 1) * 3 * bench.q + 1;
-%     end_index = i * 3 * bench.q;
-%     Q(start_index:end_index) = sensors(i,:);
-% 
-%     start_index = 3* bench.q + (i - 1) * 3 * bench.q + 1;
-%     end_index = 3* bench.q + (i * 2 * bench.q);
-%     Q(start_index:end_index) = sensors(i,:);
-% end
-
 row = 1;
 
 for edge_i = 1:3
@@ -77,18 +64,21 @@ end
 
 % A_bench_blurry = make_forward(P, Q, D, bench.blurry);
 
-%% grid
+%% Sensors and Grid
+hold on;
+plot(sensors(:, 1), sensors(:, 2), 'o');
+
 x = linspace(0, 1, bench.p + 1);
 y = linspace(0, 1, bench.p + 1);
 
 [X, Y] = meshgrid(x, y);
 
 plot(X, Y, 'k', X', Y', 'k');
-
 axis equal;
 xlim([0 1]);
 ylim([0 1]);
 title('Sensors and Grid');
+hold off;
 
 figure;
 hold on;
