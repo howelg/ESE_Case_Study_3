@@ -17,82 +17,81 @@ clinical.blurry = 3;
 
 %% Making Q and D
 
-Q = zeros((bench.q)*4, 2);
+Q = zeros(bench.m, 2);
+D = zeros(bench.m, 2);
 
-% "Snapped" Spread
-for i = 1:bench.q
-    Q(i,1) = 2/16 + (i) / 16;
-end
+% % "Snapped" Spread
+% for i = 1:bench.q
+%     Q(i,1) = 2/16 + (i) / 16;
+% end
+% 
+% % Even space going to the edge
+% for i = 1:bench.q
+%     Q(bench.q + i,2) = i / bench.q;
+% end
+% 
+% %Based on midpoint pt1
+% for i = 1:bench.q/2
+%     Q(2*bench.q + i,1) = 1/16 + (i) / 16;
+% end
+% 
+% %Based on midpoint pt2
+% for i = 1:bench.q/2
+%     Q(2*bench.q + bench.q/2 + i,1) = 8/16 + (i) / 16;
+% end
+% 
+% % Even space going no edge
+% for i = 1:bench.q
+%     Q(3*bench.q + i,2) = (i+1) / (bench.q+2);
+% end
+% 
+% 
+% Q(bench.q+1:2*bench.q,1) = 1;
+% Q(2*bench.q:3*bench.q,2) = 1;
 
-% Even space going to the edge
-for i = 1:bench.q
-    Q(bench.q + i,2) = i / bench.q;
-end
 
-%Based on midpoint pt1
-for i = 1:bench.q/2
-    Q(2*bench.q + i,1) = 1/16 + (i) / 16;
-end
-
-%Based on midpoint pt2
-for i = 1:bench.q/2
-    Q(2*bench.q + bench.q/2 + i,1) = 8/16 + (i) / 16;
-end
-
-% Even space going no edge
-for i = 1:bench.q
-    Q(3*bench.q + i,2) = (i+1) / (bench.q+2);
-end
-
-
-Q(bench.q+1:2*bench.q,1) = 1;
-Q(2*bench.q:3*bench.q,2) = 1;
-
-D = Q;
-
-D = zeros((bench.q)*4, 2);
-
-for i = 1:bench.q/2
-    D(i,1) = 1/bench.p + (i) / bench.p;
-end
+sensors = zeros((bench.q)*4, 2);
 
 for i = 1:bench.q/2
-    D(bench.q/2 + i,1) = 1/2 + (i) / bench.p;
-end
-
-
-for i = 1:bench.q/2
-    D(bench.q + i,2) = 1/bench.p + (i) / bench.p;
+    sensors(i,1) = 1/bench.p + (i) / bench.p;
 end
 
 for i = 1:bench.q/2
-    D(bench.q + bench.q/2 + i,2) = 1/2 + (i) / bench.p;
+    sensors(bench.q/2 + i,1) = 1/2 + (i) / bench.p;
 end
 
 
 for i = 1:bench.q/2
-    D(2*bench.q + i,1) = 1/bench.p + (i) / bench.p;
+    sensors(bench.q + i,2) = 1/bench.p + (i) / bench.p;
 end
 
 for i = 1:bench.q/2
-    D(2*bench.q + bench.q/2 + i,1) = 1/2 + (i) / bench.p;
+    sensors(bench.q + bench.q/2 + i,2) = 1/2 + (i) / bench.p;
+end
+
+
+for i = 1:bench.q/2
+    sensors(2*bench.q + i,1) = 1/bench.p + (i) / bench.p;
 end
 
 for i = 1:bench.q/2
-    D(3*bench.q + i,2) = 1/bench.p + (i) / bench.p;
+    sensors(2*bench.q + bench.q/2 + i,1) = 1/2 + (i) / bench.p;
 end
 
 for i = 1:bench.q/2
-    D(3*bench.q + bench.q/2 + i,2) = 1/2 + (i) / bench.p;
+    sensors(3*bench.q + i,2) = 1/bench.p + (i) / bench.p;
 end
 
-D(bench.q+1:2*bench.q,1) = 1;
-D(2*bench.q + 1:3*bench.q,2) = 1;
+for i = 1:bench.q/2
+    sensors(3*bench.q + bench.q/2 + i,2) = 1/2 + (i) / bench.p;
+end
+
+sensors(bench.q+1:2*bench.q,1) = 1;
+sensors(2*bench.q + 1:3*bench.q,2) = 1;
 
 hold on;
-plot(D(:, 1), D(:, 2), 'o');
+plot(sensors(:, 1), sensors(:, 2), 'o');
 
-Q = D;
 
 
 %% Making P 
