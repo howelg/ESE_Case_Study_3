@@ -52,38 +52,11 @@ D = zeros(bench.m, 2);
 
 sensors = zeros((bench.q)*4, 2);
 
-for i = 1:bench.q/2
-    sensors(i,1) = 1/bench.p + (i) / bench.p;
-end
-
-for i = 1:bench.q/2
-    sensors(bench.q/2 + i,1) = 1/2 + (i) / bench.p;
-end
-
-
-for i = 1:bench.q/2
-    sensors(bench.q + i,2) = 1/bench.p + (i) / bench.p;
-end
-
-for i = 1:bench.q/2
-    sensors(bench.q + bench.q/2 + i,2) = 1/2 + (i) / bench.p;
-end
-
-
-for i = 1:bench.q/2
-    sensors(2*bench.q + i,1) = 1/bench.p + (i) / bench.p;
-end
-
-for i = 1:bench.q/2
-    sensors(2*bench.q + bench.q/2 + i,1) = 1/2 + (i) / bench.p;
-end
-
-for i = 1:bench.q/2
-    sensors(3*bench.q + i,2) = 1/bench.p + (i) / bench.p;
-end
-
-for i = 1:bench.q/2
-    sensors(3*bench.q + bench.q/2 + i,2) = 1/2 + (i) / bench.p;
+for i = 1:bench.q
+    sensors(i,1) = (i - 1/2)/bench.q;
+    sensors(bench.q + i,2) = (i - 1/2)/bench.q;
+    sensors(2*bench.q + i,1) = (i - 1/2)/bench.q;
+    sensors(3*bench.q + i,2) = (i - 1/2)/bench.q;
 end
 
 sensors(bench.q+1:2*bench.q,1) = 1;
