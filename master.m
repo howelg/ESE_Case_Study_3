@@ -19,58 +19,42 @@ clinical.blurry = 3 / clinical.p;
 
 %% Making Q and D
 
-Q = zeros(bench.m, 2);
-D = zeros(bench.m, 2);
-
-q = bench.q;
-sensors = zeros(q*4, 2);
-spacing = ((1:q).' - 0.5) / q;
-
-sensors(1:q, 1)        = spacing; 
-sensors(q+1:2*q, :)    = [ones(q, 1), spacing]; 
-sensors(2*q+1:3*q, :)  = [spacing, ones(q, 1)];
-sensors(3*q+1:4*q, 2)  = spacing;
-
-row = 1;
-
-for edge_i = 1:3
-    for i = 1:q
-        index_i = (edge_i - 1)*q + i;
-        for edge_j = (edge_i + 1):4
-            for j = 1:q
-                index_j = (edge_j - 1)*q + j;
-                
-                Q(row, :) = sensors(index_i, :);
-                D(row, :) = sensors(index_j, :);
-                row = row + 1;
-            end
-        end
-    end
-end
+[bench.Q, bench.D, bench.sensors] = make_Q_and_D(bench.m,bench.q);
+[clinical.Q, clinical.D, clinical.sensors] = make_Q_and_D(clinical.m,clinical.q);
 
 
 %% Making P 
 
-P = zeros(bench.n, 2);
+bench.P = zeros(bench.n, 2);
 for i = 1:bench.p
     for j = 1:bench.p
         k = i + (j-1)*(bench.p);
         l = (j-0.5)/bench.p;
         r = 1- ((i - 0.5)/bench.p);
-        P(k, :) = [l, r];
+        bench.P(k, :) = [l, r];
+    end
+end
+
+clinical.P = zeros(clinical.n, 2);
+for i = 1:clinical.p
+    for j = 1:clinical.p
+        k = i + (j-1)*(clinical.p);
+        l = (j-0.5)/clinical.p;
+        r = 1- ((i - 0.5)/clinical.p);
+        clinical.P(k, :) = [l, r];
     end
 end
 
 
 %% Making A
 
-A = make_forward(P, Q, D, bench.sharp);
+A = make_forward(bench.P, bench.Q, bench.D, bench.sharp);
 
 fprintf("Norm of A and Aref after sorting %.10f \n", norm(sort(A(:)) - sort(Aref.A(:))));
 
 %% Sensors and Grid
 hold on;
-plot(sensors(:, 1), sensors(:, 2), 'o');
+plot(bench.sensors(:, 1), bench.sensors(:, 2), 'o');
 
 x = linspace(0, 1, bench.p + 1);
 y = linspace(0, 1, bench.p + 1);
@@ -88,10 +72,73 @@ figure;
 hold on;
 title Connections;
 grid on;
-plot([Q(:, 1).'; D(:, 1).'], [Q(:, 2).'; D(:, 2).'], '-', 'Color', [0.7 0.7 0.7]);
-plot(sensors(:, 1), sensors(:, 2), 'o', 'MarkerFaceColor', 'b', 'MarkerEdgeColor', 'b');
+plot([bench.Q(:, 1).'; bench.D(:, 1).'], [bench.Q(:, 2).'; bench.D(:, 2).'], '-', 'Color', [0.7 0.7 0.7]);
+plot(bench.sensors(:, 1), bench.sensors(:, 2), 'o', 'MarkerFaceColor', 'b', 'MarkerEdgeColor', 'b');
 axis equal;
 xlim([0 1]);
 ylim([0 1]);
 hold off;
 
+%% Clinical Sharp
+
+A_clinSharp = make_forward(clinical.P,clinical.Q,clinical.D,clinical.sharp);
+
+figure();
+sgtitle("Sharp Sensitivty Maps", 'FontSize', 16, 'FontWeight', 'bold');
+
+
+subplot(2,2,1);
+map = reshape(A_clinSharp(157,:),[clinical.p,clinical.p]);
+imshow(map);
+title("Diagonal Ray");
+
+subplot(2,2,2);
+map = reshape(A_clinSharp(2500,:),[clinical.p,clinical.p]);
+imshow(map);
+title("Corner Ray");
+
+subplot(2,2,3);
+map = reshape(A_clinSharp(4143,:),[clinical.p,clinical.p]);
+imshow(map);
+title("Center Ray");
+
+subplot(2,2,4);
+map = reshape(A_clinSharp(5000,:),[clinical.p,clinical.p]);
+imshow(map);
+title("Shallow Ray");
+
+figure;
+imshow(A_clinSharp' * 1);
+title("Sharp Coverage Map");
+
+%% Clinical Blurry
+
+A_clinBlurry = make_forward(clinical.P,clinical.Q,clinical.D,clinical.blurry);
+
+figure();
+sgtitle("Blurry Sensitivty Maps", 'FontSize', 16, 'FontWeight', 'bold');
+
+
+subplot(2,2,1);
+map = reshape(A_clinBlurry(157,:),[clinical.p,clinical.p]);
+imshow(map);
+title("Diagonal Ray");
+
+subplot(2,2,2);
+map = reshape(A_clinBlurry(2500,:),[clinical.p,clinical.p]);
+imshow(map);
+title("Corner Ray");
+
+subplot(2,2,3);
+map = reshape(A_clinBlurry(4143,:),[clinical.p,clinical.p]);
+imshow(map);
+title("Center Ray");
+
+subplot(2,2,4);
+map = reshape(A_clinBlurry(5000,:),[clinical.p,clinical.p]);
+imshow(map);
+title("Shallow Ray");
+
+figure;
+imshow(A_clinBlurry' * 1);
+title("Blurry Coverage Map");
