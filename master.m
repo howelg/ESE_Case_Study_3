@@ -1,3 +1,4 @@
+%% Setup
 clearvars;
 close all;
 
@@ -21,7 +22,7 @@ clinical.blurry = 3 / clinical.p;
 
 [bench.Q, bench.D, bench.sensors] = make_Q_and_D(bench.m,bench.q);
 [clinical.Q, clinical.D, clinical.sensors] = make_Q_and_D(clinical.m,clinical.q);
-
+%%
 
 %% Making P 
 
@@ -45,12 +46,12 @@ for i = 1:clinical.p
     end
 end
 
-
+%%%
 %% Making A
 
 A = make_forward(bench.P, bench.Q, bench.D, bench.sharp);
 
-fprintf("Norm of A and Aref after sorting %.10f \n", norm(sort(A(:)) - sort(Aref.A(:))));
+fprintf("Norm of A and Aref after sorting: %.10f \n", norm(sort(A(:)) - sort(Aref.A(:))));
 
 %% Sensors and Grid
 hold on;
@@ -142,3 +143,20 @@ title("Shallow Ray");
 figure;
 imshow(A_clinBlurry' * 1);
 title("Blurry Coverage Map");
+
+%% Bench Sharp
+
+A_benchSharp = make_forward(bench.P, bench.Q, bench.D, bench.sharp);
+
+figure;
+hold on;
+plot(A_benchSharp(:,128));
+plot(A_benchSharp(:,1));
+legend("Center Pixel", "Corner Pixel");
+hold off;
+
+%%
+
+X0 = make_phantom(clinical.p,"shepp");
+figure;
+imshow(X0);
