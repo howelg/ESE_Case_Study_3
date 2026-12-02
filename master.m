@@ -1,19 +1,21 @@
 clearvars;
 close all;
 
+load("Aref.mat");
+
 bench.p = 16;
 bench.n = 256;
 bench.q = 12;
 bench.m = 864;
-bench.sharp = 0.8;
-bench.blurry = 2;
+bench.sharp = 0.8 / bench.p;
+bench.blurry = 2 / bench.p;
 
 clinical.p = 64;
 clinical.n = 4096;
 clinical.q = 32;
 clinical.m = 6144;
-clinical.sharp = 0.75;
-clinical.blurry = 3;
+clinical.sharp = 0.75 / clinical.p;
+clinical.blurry = 3 / clinical.p;
 
 %% Making Q and D
 
@@ -62,7 +64,9 @@ end
 
 %% Making A
 
-% A_bench_blurry = make_forward(P, Q, D, bench.blurry);
+A = make_forward(P, Q, D, bench.sharp);
+
+fprintf("Norm of A and Aref after sorting %.10f \n", norm(sort(A(:)) - sort(Aref.A(:))));
 
 %% Sensors and Grid
 hold on;
