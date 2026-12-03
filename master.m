@@ -149,14 +149,44 @@ title("Blurry Coverage Map");
 A_benchSharp = make_forward(bench.P, bench.Q, bench.D, bench.sharp);
 
 figure;
+subplot(1,2,1);
 hold on;
-plot(A_benchSharp(:,128));
+plot(A_benchSharp(:,136));
 plot(A_benchSharp(:,1));
+title("Sharp");
 legend("Center Pixel", "Corner Pixel");
 hold off;
 
-%%
+cosTheta = (A_benchSharp * A_benchSharp') ./ (vecnorm(A_benchSharp,2,2) * (vecnorm(A_benchSharp,2,2)'));
+meanCosSharp = mean(cosTheta(~eye(size(cosTheta))));
+fprintf("Sharp mean cos(theta) = %.4f\n", meanCosSharp);
 
-X0 = make_phantom(clinical.p,"shepp");
+%% Bench Blurry
+
+A_benchBlurry = make_forward(bench.P, bench.Q, bench.D, bench.blurry);
+
+subplot(1,2,2);
+hold on;
+plot(A_benchBlurry(:,136));
+plot(A_benchBlurry(:,1));
+title("Blurry");
+legend("Center Pixel", "Corner Pixel");
+hold off;
+
+cosTheta = (A_benchBlurry * A_benchBlurry') ./ (vecnorm(A_benchBlurry,2,2) * (vecnorm(A_benchBlurry,2,2)'));
+meanCosBlurry = mean(cosTheta(~eye(size(cosTheta))));
+fprintf("Blurry mean cos(theta) = %.4f\n", meanCosBlurry);
+
+%% Phantom Comparison
+
+X0_bench = make_phantom(bench.p,"shepp");
+X0_clinical = make_phantom(clinical.p,"shepp");
+
 figure;
-imshow(X0);
+subplot(1,2,1);
+imshow(X0_bench);
+title("Bench (p = 16)");
+
+subplot(1,2,2);
+imshow(X0_clinical);
+title("Clinical (p = 64)");
