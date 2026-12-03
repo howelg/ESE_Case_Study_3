@@ -46,39 +46,11 @@ for i = 1:clinical.p
     end
 end
 
-%%%
 %% Making A
 
 A = make_forward(bench.P, bench.Q, bench.D, bench.sharp);
 
 fprintf("Norm of A and Aref after sorting: %.10f \n", norm(sort(A(:)) - sort(Aref.A(:))));
-
-%% Sensors and Grid
-hold on;
-plot(bench.sensors(:, 1), bench.sensors(:, 2), 'o');
-
-x = linspace(0, 1, bench.p + 1);
-y = linspace(0, 1, bench.p + 1);
-
-[X, Y] = meshgrid(x, y);
-
-plot(X, Y, 'k', X', Y', 'k');
-axis equal;
-xlim([0 1]);
-ylim([0 1]);
-title('Sensors and Grid');
-hold off;
-
-figure;
-hold on;
-title Connections;
-grid on;
-plot([bench.Q(:, 1).'; bench.D(:, 1).'], [bench.Q(:, 2).'; bench.D(:, 2).'], '-', 'Color', [0.7 0.7 0.7]);
-plot(bench.sensors(:, 1), bench.sensors(:, 2), 'o', 'MarkerFaceColor', 'b', 'MarkerEdgeColor', 'b');
-axis equal;
-xlim([0 1]);
-ylim([0 1]);
-hold off;
 
 %% Clinical Sharp
 
@@ -149,7 +121,7 @@ title("Blurry Coverage Map");
 A_benchSharp = make_forward(bench.P, bench.Q, bench.D, bench.sharp);
 
 figure;
-subplot(1,2,1);
+subplot(2,1,1);
 hold on;
 plot(A_benchSharp(:,136));
 plot(A_benchSharp(:,1));
@@ -165,7 +137,7 @@ fprintf("Sharp mean cos(theta) = %.4f\n", meanCosSharp);
 
 A_benchBlurry = make_forward(bench.P, bench.Q, bench.D, bench.blurry);
 
-subplot(1,2,2);
+subplot(2,1,2);
 hold on;
 plot(A_benchBlurry(:,136));
 plot(A_benchBlurry(:,1));
