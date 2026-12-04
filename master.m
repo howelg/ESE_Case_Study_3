@@ -162,3 +162,5 @@ title("Bench (p = 16)");
 subplot(1,2,2);
 imshow(X0_clinical);
 title("Clinical (p = 64)");
+
+%% Part II
