@@ -22,7 +22,6 @@ clinical.blurry = 3 / clinical.p;
 
 [bench.Q, bench.D, bench.sensors] = make_Q_and_D(bench.m,bench.q);
 [clinical.Q, clinical.D, clinical.sensors] = make_Q_and_D(clinical.m,clinical.q);
-%%
 
 %% Making P 
 
@@ -163,4 +162,38 @@ subplot(1,2,2);
 imshow(X0_clinical);
 title("Clinical (p = 64)");
 
-%% Part II
+%% Part II Tests
+
+% (i) and (ii)
+
+X0_bench = make_phantom(bench.p,"shepp");
+x = reshape(X0_bench, [], 1);
+
+A = make_forward(bench.P,bench.Q,bench.D,bench.blurry);
+
+lambda = 0.000001;
+nu = 0.0005;
+[y, v] = measure(A,x,nu);
+xh = reg_recon(A,y,lambda);
+x_pseudo = (A'*A)^-1 * A'*y;
+
+
+figure;
+subplot(2,2,1);
+imshow(reshape(x,[bench.p,bench.p]));
+title("x");
+
+subplot(2,2,2);
+imshow(reshape(xh,[bench.p,bench.p]));
+title("Small Lambda");
+
+subplot(2,2,3);
+imshow(reshape(x_pseudo,[bench.p,bench.p]));
+title("Pseudoinverse");
+
+subplot(2,2,4);
+imshow(reshape((pinv(A)*y),[bench.p,bench.p]));
+title("pinv");
+
+% (iii)
+
