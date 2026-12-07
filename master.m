@@ -173,7 +173,7 @@ A = make_forward(bench.P,bench.Q,bench.D,bench.blurry);
 
 lambda = 0.000001;
 nu = 0.0005;
-[y, v] = measure(A,x,nu);
+[y, ~] = measure(A,x,nu);
 xh = reg_recon(A,y,lambda);
 x_pseudo = (A'*A)^-1 * A'*y;
 
@@ -197,3 +197,66 @@ title("pinv");
 
 % (iii)
 
+lambda = 0.001;
+A_dagger = (A' * A + lambda * eye(size(A, 2))) \ (A');
+R = A_dagger * A;
+
+j = randi([1, size(R,1)]);
+
+figure;
+subplot(1,2,1);
+imshow(reshape((reg_recon(A, A(:,j), lambda)),[bench.p,bench.p]));
+title("reg recon");
+
+subplot(1,2,2);
+imshow(reshape(R(:,j),[bench.p,bench.p]));
+title("R");
+
+% (v)
+
+p = 32;
+X0_bench = make_phantom(p,"shepp");
+x = reshape(X0_bench, [], 1);
+
+% Making P 
+
+P = zeros(bench.n, 2);
+for i = 1:p
+    for j = 1:p
+        k = i + (j-1)*(p);
+        l = (j-0.5)/p;
+        r = 1- ((i - 0.5)/p);
+        P(k, :) = [l, r];
+    end
+end
+
+% Timing test
+
+A = make_forward(P,bench.Q,bench.D,bench.blurry);
+
+lambda = 0.000001;
+nu = 0.0005;
+[y, ~] = measure(A,x,nu);
+
+tic;
+x = (pinv(A)*y);
+time = toc;
+fprintf("Time for pinv (p = 32): %.4f\n", time);
+
+tic;
+xh = reg_recon(A,y,lambda);
+time = toc;
+fprintf("Time for reg recon (p = 32): %.4f\n", time);
+
+%% Experiments
+
+% E1
+
+nu = 0;
+lambda = 0.01;
+
+A = make_forward(bench.P,bench.Q,bench.D,bench.blurry);
+A_dagger = (A' * A + lambda * eye(size(A, 2))) \ (A');
+R = A_dagger * A;
+
+max(R-eye(size(R)))
