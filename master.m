@@ -172,7 +172,7 @@ x = reshape(X0_bench, [], 1);
 A = make_forward(bench.P,bench.Q,bench.D,bench.blurry);
 
 lambda = 0.000001;
-nu = 0.0005;
+nu = 0.01;
 [y, ~] = measure(A,x,nu);
 xh = reg_recon(A,y,lambda);
 x_pseudo = (A'*A)^-1 * A'*y;
@@ -235,7 +235,7 @@ end
 A = make_forward(P,bench.Q,bench.D,bench.blurry);
 
 lambda = 0.000001;
-nu = 0.0005;
+nu = 0.01;
 [y, ~] = measure(A,x,nu);
 
 tic;
@@ -259,4 +259,4 @@ A = make_forward(bench.P,bench.Q,bench.D,bench.blurry);
 A_dagger = (A' * A + lambda * eye(size(A, 2))) \ (A');
 R = A_dagger * A;
 
-max(R-eye(size(R)))
+max(R-eye(size(R)));
