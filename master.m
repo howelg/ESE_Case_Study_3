@@ -54,8 +54,6 @@ fprintf("Norm of A and Aref after sorting: %.10f \n", norm(sort(A(:)) - sort(Are
 %% Clinical Sharp
 
 A_clinSharp = make_forward(clinical.P,clinical.Q,clinical.D,clinical.sharp);
-A_clinSharp(abs(A_clinSharp) < 1e-6) = 0;
-A_clinSharp = sparse(A_clinSharp);
 
 figure();
 sgtitle("Sharp Sensitivty Maps", 'FontSize', 16, 'FontWeight', 'bold');
@@ -88,8 +86,6 @@ title("Sharp Coverage Map");
 %% Clinical Blurry
 
 A_clinBlurry = make_forward(clinical.P,clinical.Q,clinical.D,clinical.blurry);
-A_clinBlurry(abs(A_clinBlurry) < 1e-6) = 0;
-A_clinBlurry = sparse(A_clinBlurry);
 
 figure();
 sgtitle("Blurry Sensitivty Maps", 'FontSize', 16, 'FontWeight', 'bold');
