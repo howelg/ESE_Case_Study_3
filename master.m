@@ -115,38 +115,42 @@ figure;
 imshow(A_clinBlurry' * 1);
 title("Blurry Coverage Map");
 
-%% Bench Sharp
-
+%% Calculations
 A_benchSharp = make_forward(bench.P, bench.Q, bench.D, bench.sharp);
-
-figure;
-subplot(2,1,1);
-hold on;
-plot(A_benchSharp(:,136));
-plot(A_benchSharp(:,1));
-title("Sharp");
-legend("Center Pixel", "Corner Pixel");
-hold off;
-
-cosTheta = (A_benchSharp * A_benchSharp') ./ (vecnorm(A_benchSharp,2,2) * (vecnorm(A_benchSharp,2,2)'));
+cosTheta = (A_benchSharp * A_benchSharp') ./ (vecnorm(A_benchSharp,2,2) * vecnorm(A_benchSharp,2,2)');
 meanCosSharp = mean(cosTheta(~eye(size(cosTheta))));
 fprintf("Sharp mean cos(theta) = %.4f\n", meanCosSharp);
 
-%% Bench Blurry
-
 A_benchBlurry = make_forward(bench.P, bench.Q, bench.D, bench.blurry);
+cosTheta = (A_benchBlurry * A_benchBlurry') ./ (vecnorm(A_benchBlurry,2,2) * vecnorm(A_benchBlurry,2,2)');
+meanCosBlurry = mean(cosTheta(~eye(size(cosTheta))));
+fprintf("Blurry mean cos(theta) = %.4f\n", meanCosBlurry);
 
-subplot(2,1,2);
+%% Blurry vs Sharp
+figure;
+t = tiledlayout(2, 1, 'TileSpacing', 'compact', 'Padding', 'compact');
+
+% Sharp
+ax1 = nexttile;
+hold on;
+plot(A_benchSharp(:,136), 'DisplayName', 'Center Pixel');
+plot(A_benchSharp(:,1), 'DisplayName', 'Corner Pixel');
+yline(meanCosSharp, '--k', 'LineWidth', 1.5, 'DisplayName', 'Mean cos(\theta)');
+title(sprintf("Sharp (Mean cos(\\theta) = %.4f)", meanCosSharp));
+hold off;
+
+% Blurry
+ax2 = nexttile;
 hold on;
 plot(A_benchBlurry(:,136));
 plot(A_benchBlurry(:,1));
-title("Blurry");
-legend("Center Pixel", "Corner Pixel");
+yline(meanCosBlurry, '--k', 'LineWidth', 1.5);
+title(sprintf("Blurry (Mean cos(\\theta) = %.4f)", meanCosBlurry));
 hold off;
 
-cosTheta = (A_benchBlurry * A_benchBlurry') ./ (vecnorm(A_benchBlurry,2,2) * (vecnorm(A_benchBlurry,2,2)'));
-meanCosBlurry = mean(cosTheta(~eye(size(cosTheta))));
-fprintf("Blurry mean cos(theta) = %.4f\n", meanCosBlurry);
+lgd = legend(ax1, 'Orientation', 'horizontal');
+lgd.Layout.Tile = 'south'; % Docks cleanly below the bottom plot
+
 
 %% Phantom Comparison
 
