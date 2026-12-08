@@ -175,7 +175,7 @@ lambda = 0.000001;
 nu = 0.01;
 [y, ~] = measure(A,x,nu);
 xh = reg_recon(A,y,lambda);
-x_pseudo = (A'*A)^-1 * A'*y;
+x_pseudo = (A'*A) \ A'*y;
 
 
 figure;
@@ -253,10 +253,24 @@ fprintf("Time for reg recon (p = 32): %.4f\n", time);
 % E1
 
 nu = 0;
-lambda = 0.01;
-
+x = reshape(X0_bench, [], 1);
 A = make_forward(bench.P,bench.Q,bench.D,bench.blurry);
-A_dagger = (A' * A + lambda * eye(size(A, 2))) \ (A');
+A_dagger = (A' * A) \ (A');
 R = A_dagger * A;
+xh = R * x;
+rel_error = norm(xh-x)/norm(x);
 
-max(R-eye(size(R)));
+max_err = max(abs(R-eye(size(R))), [], "all");
+disp("Relative Error: " + rel_error + "\n Max Error: " + max_err);
+
+%E2
+nus = [0.001, 0.01, 0.05];
+for i = 1:size(nus)
+    nu = nus(i);
+    errors = zeros(20, 1);
+    for j = 1:20
+        [y,v] = measure(A,x,nu);
+        xh = A_dagger*y;
+        error = x/xh
+    end
+end
