@@ -250,12 +250,15 @@ fprintf("Time for reg recon (p = 32): %.4f\n", time);
 
 %% Experiments
 
+X0_bench = make_phantom(bench.p, "shepp");
+
 % E1
 
 nu = 0;
 x = reshape(X0_bench, [], 1);
 A = make_forward(bench.P,bench.Q,bench.D,bench.blurry);
 A_dagger = (A' * A) \ (A');
+
 R = A_dagger * A;
 xh = R * x;
 rel_error = norm(xh-x)/norm(x);
@@ -265,12 +268,23 @@ disp("Relative Error: " + rel_error + "\n Max Error: " + max_err);
 
 %E2
 nus = [0.001, 0.01, 0.05];
-for i = 1:size(nus)
+for i = 1:size(nus, 2)
     nu = nus(i);
     errors = zeros(20, 1);
+    thumb_errors = zeros(20, 1);
+    thumb_error_v = zeros(20,1);
     for j = 1:20
         [y,v] = measure(A,x,nu);
         xh = A_dagger*y;
-        error = x/xh
+        rel_error = norm(xh-x)/norm(x);
+        errors(j) = rel_error;
+        
+        thumb_errors(j) = rms(v)*norm(A_dagger, 'fro');
+        thumb_error_v(j) = norm(A_dagger * v);
     end
+    avg_error = mean(errors); 
+    avg_thumb_errors = mean(thumb_errors);
+    avg_thumb_errors_v = mean(thumb_error_v);
+    disp("Difference between errors: " + (avg_thumb_errors)/avg_thumb_errors_v);
+    
 end
