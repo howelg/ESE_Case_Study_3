@@ -267,6 +267,7 @@ max_err = max(abs(R-eye(size(R))), [], "all");
 disp("Relative Error: " + rel_error + "\n Max Error: " + max_err);
 
 %E2
+%REMEMBER TO ADD BAD FIG LATER
 nus = [0.001, 0.01, 0.05];
 for i = 1:size(nus, 2)
     nu = nus(i);
@@ -285,6 +286,19 @@ for i = 1:size(nus, 2)
     avg_error = mean(errors); 
     avg_thumb_errors = mean(thumb_errors);
     avg_thumb_errors_v = mean(thumb_error_v);
+    amplication_factor = avg_error/nu;
     disp("Difference between errors: " + (avg_thumb_errors)/avg_thumb_errors_v);
     
 end
+
+figure;
+subplot(1,2,1);
+imshow(X0_bench);
+title("x bench");
+subplot(1,2,2);
+imshow(reshape(xh, [bench.p, bench.p]));
+title("failed x");
+% E3
+
+nu = 0.01;
+lambda = [0.001, 0.01, 0.1, 1, 10, 100, 1000];
