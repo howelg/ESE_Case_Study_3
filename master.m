@@ -354,3 +354,22 @@ for i = 1:4
     end
     %do figs + bad soon
 end
+
+%E4
+%More fix later
+A = make_forward(clinical.P, clinical.Q, clinical.D, clinical.sharp);
+p = clinical.p;
+pixel = [32 + 31*p, 32, 1];
+lambda = [0.1, 1, 10];
+figure;
+for i = 1:3
+    for j = 1:3
+        k = pixels(j);
+        psf = reg_recon(A, full(A(:, k)), lambdas(i));
+        peak = psf(k);
+        dist = sum((clinical.P -clinical.P(k, :)).^2,  2);
+        spread = p*sqrt(sum(dist .* psf .^2))/ sum(psf.^2);
+
+    end
+
+end
