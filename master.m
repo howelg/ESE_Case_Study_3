@@ -302,3 +302,55 @@ title("failed x");
 
 nu = 0.01;
 lambda = [0.001, 0.01, 0.1, 1, 10, 100, 1000];
+loophelp = [bench.P, bench.Q, bench.D, bench.sharp;
+    bench.P, bench.Q, bench.D, bench.blurry;
+    clinical.P, clinical.Q, clinical.D, clinical.sharp;
+    clinical.P, clinical.Q, clinical.D, clinical.blurry];
+for i = 1:4
+    P = loophelp(i, 1);
+    Q = loophelp(i, 2);
+    D = loophelp(i, 3);
+    w = loophelp(i, 4);
+    A = make_forward(P, Q, D, w);
+
+    p = sqrt(size(A, 2));
+    x = make_phantom(p, "shepp");
+
+    total_err = zeros(1, 7);
+    errors = zeros(1,7);
+    noise = zeros(1,7);
+    res = zeros(1,7);
+    v_norm = zeros(1,7);
+    images = zeros(size(A, 2), 7);
+
+    for i = 1:size(lambda, 2)
+        xh = reg_recon(A,A*x, lambda(i));
+        errors(i) = norm(xh-x)/norm(x);
+        for j = 1:5
+            [y,v] = measure(A, x, nu);
+            xh = reg_recon(A, y, lambda(i));
+            total(i) = total(i) + norm(xh-x)/norm(x)/5;
+            noise(i) = noise(i) + norm(xh-x)/norm(x)/5;
+            res(i) = res(i) + norm(A*xh - y)/5;
+            v_norm(i) = v_norm(i) + norm(v)/5;
+        end
+        images(:, i) =xh;
+
+    end
+
+    [z, best] = min(total);
+    num = 0;
+    for r = 1:size(lambdas, 2)
+        if res(i) < 1.05*v_norm
+            num = num+ 1;
+        end
+    end
+    good = zeros(1, num);
+    for r = 1:size(lambdas, 2)
+        if res(i) < 1.05*v_norm
+            good(num) = lambdas(r);
+            num = num - 1;
+        end
+    end
+    %do figs + bad soon
+end
