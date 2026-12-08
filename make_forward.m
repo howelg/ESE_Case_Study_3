@@ -14,3 +14,4 @@ dist_squared = dx.^2 + dy.^2;
 A = exp(-dist_squared / (2 * w^2));
 
 end
+
