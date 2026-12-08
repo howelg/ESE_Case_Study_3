@@ -5,6 +5,9 @@
 *.slx.r*
 *.mdl.r*
 
+Saved Figures
+*.png*
+
 
 
 # Compiled MEX files
