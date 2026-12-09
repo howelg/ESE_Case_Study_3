@@ -302,78 +302,135 @@ title("x bench");
 subplot(1,2,2);
 imshow(reshape(xh, [bench.p, bench.p]));
 title("failed x");
+
 % E3
 
 nu = 0.01;
 lambda = [0.001, 0.01, 0.1, 1, 10, 100, 1000];
-loophelp = [bench.P, bench.Q, bench.D, bench.sharp;
-    bench.P, bench.Q, bench.D, bench.blurry;
-    clinical.P, clinical.Q, clinical.D, clinical.sharp;
-    clinical.P, clinical.Q, clinical.D, clinical.blurry];
+loophelp = {bench.P,    bench.Q,    bench.D,    bench.sharp;           
+            bench.P,    bench.Q,    bench.D,    bench.blurry;
+            clinical.P, clinical.Q, clinical.D, clinical.sharp;
+            clinical.P, clinical.Q, clinical.D, clinical.blurry};
 for i = 1:4
-    P = loophelp(i, 1);
-    Q = loophelp(i, 2);
-    D = loophelp(i, 3);
-    w = loophelp(i, 4);
+    P = loophelp{i, 1};                                           
+    Q = loophelp{i, 2};
+    D = loophelp{i, 3};
+    w = loophelp{i, 4};
     A = make_forward(P, Q, D, w);
-
     p = sqrt(size(A, 2));
-    x = make_phantom(p, "shepp");
-
-    total_err = zeros(1, 7);
+    x = reshape(make_phantom(p, "shepp"), [], 1);                   
+    total = zeros(1, 7);                                    
     errors = zeros(1,7);
     noise = zeros(1,7);
     res = zeros(1,7);
     v_norm = zeros(1,7);
     images = zeros(size(A, 2), 7);
-
-    for i = 1:size(lambda, 2)
-        xh = reg_recon(A,A*x, lambda(i));
-        errors(i) = norm(xh-x)/norm(x);
+    for k = 1:size(lambda, 2)                              
+        xh = reg_recon(A, A*x, lambda(k));
+        errors(k) = norm(xh-x)/norm(x);
         for j = 1:5
             [y,v] = measure(A, x, nu);
-            xh = reg_recon(A, y, lambda(i));
-            total(i) = total(i) + norm(xh-x)/norm(x)/5;
-            noise(i) = noise(i) + norm(xh-x)/norm(x)/5;
-            res(i) = res(i) + norm(A*xh - y)/5;
-            v_norm(i) = v_norm(i) + norm(v)/5;
+            xh = reg_recon(A, y, lambda(k));
+            xn = reg_recon(A, v, lambda(k));                     
+            total(k) = total(k) + norm(xh-x)/norm(x)/5;
+            noise(k) = noise(k) + norm(xn)/norm(x)/5;             
+            res(k) = res(k) + norm(A*xh - y)/5;
+            v_norm(k) = v_norm(k) + norm(v)/5;
         end
-        images(:, i) =xh;
-
+        images(:, k) = xh;
     end
-
     [z, best] = min(total);
-    num = 0;
-    for r = 1:size(lambdas, 2)
-        if res(i) < 1.05*v_norm
-            num = num+ 1;
-        end
+    ok = find(res < 1.05*v_norm);                                 
+    if isempty(ok)
+        ok = 1;
     end
-    good = zeros(1, num);
-    for r = 1:size(lambdas, 2)
-        if res(i) < 1.05*v_norm
-            good(num) = lambdas(r);
-            num = num - 1;
-        end
-    end
-    %do figs + bad soon
+    good = lambda(max(ok));                                           
+    fprintf("case %d: best lambda = %g, discrepancy lambda = %g\n", i, lambda(best), good);
+
+    % figs
+    figure;                                                           
+    semilogx(lambda, total, '-o', lambda, errors, '-s', lambda, noise, '-^');
+    legend("total", "blur", "noise");
+    xlabel("\lambda");  ylabel("relative error");
+    title("case " + i);
+
+    figure;                                                          
+    subplot(1,3,1); imshow(reshape(images(:,1),    [p p])); title("too small");
+    subplot(1,3,2); imshow(reshape(images(:,best), [p p])); title("about right");
+    subplot(1,3,3); imshow(reshape(images(:,7),    [p p])); title("too large");
 end
 
-%E4
-%More fix later
+% E4
 A = make_forward(clinical.P, clinical.Q, clinical.D, clinical.sharp);
 p = clinical.p;
-pixel = [32 + 31*p, 32, 1];
-lambda = [0.1, 1, 10];
+pixels = [32 + 31*p, 32, 1];
+posnames = ["center", "mid-edge", "corner"];
+lambdas = [0.1, 1, 10];
+peak = zeros(3, 3);
+spread = zeros(3, 3);
 figure;
 for i = 1:3
     for j = 1:3
         k = pixels(j);
         psf = reg_recon(A, full(A(:, k)), lambdas(i));
-        peak = psf(k);
-        dist = sum((clinical.P -clinical.P(k, :)).^2,  2);
-        spread = p*sqrt(sum(dist .* psf .^2))/ sum(psf.^2);
+        peak(i, j) = psf(k);
+        dist = sum((clinical.P - clinical.P(k, :)).^2, 2);
+        spread(i, j) = p*sqrt(sum(dist .* psf.^2) / sum(psf.^2));
 
+        subplot(3, 3, (i-1)*3 + j);
+        imshow(reshape(psf, [p p]), []);
+        title(sprintf("%s, \\lambda=%g\nR_{jj}=%.3f, \\rho=%.2f", posnames(j), lambdas(i), peak(i,j), spread(i,j)));
     end
-
 end
+
+disp("Peak R_jj (rows: lambda = 0.1, 1, 10; cols: center, mid-edge, corner)");
+disp(peak);
+disp("RMS spread rho in pixels");
+disp(spread);
+
+% E5
+
+A = make_forward(clinical.P,clinical.Q,clinical.D,clinical.sharp);
+x0 = reshape(make_phantom(clinical.p, "shepp"), [], 1);
+nu = 0.01;
+lambda = 1;
+r = 3;
+c = rand(1,2);
+x = add_anomaly(x0,c,r,0.1);
+delta = x - x0;
+
+
+[y, ~] = measure(A, x, nu);
+xh = reg_recon(A,  y, lambda);
+figure;
+imshow(reshape(xh, [clinical.p clinical.p]), []);
+title("Reconstruction with Anomaly")
+
+n = size(A, 2);
+M = A'*A + lambda * eye(n);
+
+
+Rdelta = M \ (A' * (A*delta));
+figure;
+imshow(reshape(Rdelta, [clinical.p clinical.p]), []);
+title("Anomaly")
+
+lambdas = [0.1, 1, 10, 100, 1000];
+detectability_data = zeros(5,3);
+c = rand(1,2);
+
+for i = 1:5
+    nu = 0.01;
+    x = add_anomaly(x0,c,r,0.1);
+    delta = x - x0;
+
+    margin = 1;
+    bigdisk = add_anomaly(zeros(n,1), c, r + margin, 1);
+    bgmask = (bigdisk == 0);
+
+    [CR, sig, CNR] = detectability(A, lambdas(i), delta, nu, bgmask);
+    detectability_data(i,:) = [CR, sig, CNR];
+end
+
+% E6
+
