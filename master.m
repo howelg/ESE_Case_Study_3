@@ -489,7 +489,7 @@ lambda = 1;
 
 % M1
 
-fs = [0, 25, 0.5, 0.75, 0.9];
+fs = [0, 0.25, 0.5, 0.75, 0.9];
 rng(0);
 
 figure;
@@ -509,8 +509,6 @@ for i = 1:5
 
     fprintf("f = %.1f: kept %d of %d, mean = %.3f, min = %.3f\n", f, sum(keep), m, mean(recoverabilty_map1), min(recoverabilty_map1));
 end
-
-% M2
 
 % Assign Sides to Detectors (Same looping as in make Q and D)
 side = zeros(4*q, 1);
@@ -535,38 +533,220 @@ for edge_i = 1:3
     end
 end
 
-top = 3;
-lost = (side(ia) == top) | (side(ib) == top);
-keep = ~lost;
-fprintf("lost %d of %d measurements\n", sum(lost), m);
-
-M2.AK = A(keep, :);
-M2.G = full(AK' * AK);
-M2.Z = (G + lambda*eye(n)) \ G;
-M2.recoverabilty_map = diag(Z);
-
-figure;
-imshow(reshape(M2.recoverabilty_map, [p, p]), [0 1]);
-title("Recoverability, top side blocked");
-fprintf("mean = %.3f, min = %.3f\n", mean(M2.recoverabilty_map), min(M2.recoverabilty_map));
-
-% M3
-
 bottom = 1;
 right = 2;
 top = 3;
 left = 4;
 
-M3.lost = (side(ia) == top) | (side(ib) == top) | (side(ia) == right) | (side(ib) == right);
-M3.keep = ~lost;
-fprintf("lost %d of %d measurements\n", sum(lost), m);
+% M2
 
-M3.AK = A(keep, :);
-M3.G = full(AK' * AK);
-M3.Z = (G + lambda*eye(n)) \ G;
-M3.recoverabilty_map = diag(Z);
+M2.lost = (side(ia) == top) | (side(ib) == top);
+M2.keep = ~M2.lost;
+fprintf("lost %d of %d measurements\n", sum(M2.lost), m);
+
+M2.AK = A(M2.keep, :);
+M2.G = full(M2.AK' * M2.AK);
+M2.Z = (M2.G + lambda*eye(n)) \ M2.G;
+M2.recoverabilty_map = diag(M2.Z);
+
+fprintf("mean = %.3f, min = %.3f\n", mean(M2.recoverabilty_map), min(M2.recoverabilty_map));
+
+% M3
+
+
+
+M3.lost = (side(ia) == top) | (side(ib) == top) | (side(ia) == right) | (side(ib) == right);
+M3.keep = ~M3.lost;
+fprintf("lost %d of %d measurements\n", sum(M3.lost), m);
+
+M3.AK = A(M3.keep, :);
+M3.G = full(M3.AK' * M3.AK);
+M3.Z = (M3.G + lambda*eye(n)) \ M3.G;
+M3.recoverabilty_map = diag(M3.Z);
+
+fprintf("mean = %.3f, min = %.3f\n", mean(M3.recoverabilty_map), min(M3.recoverabilty_map));
+
+%% E7
+
+nu = 0.01;
+lambda = 1;
+
+% Full scanner (baseline)
+F.AK = A;
+F.G = full(F.AK' * F.AK);
+F.Z = (F.G + lambda*eye(n)) \ F.G;
+F.recoverabilty_map = diag(F.Z);
+
+% |K| and relative error
+x = reshape(make_phantom(p, "shepp"), [], 1);
+
+errF = 0;
+errM2 = 0;
+errM3 = 0;
+for d = 1:5
+    [y, ~] = measure(F.AK, x, nu);
+    xh = reg_recon(F.AK, y, lambda);
+    errF = errF + norm(xh - x)/norm(x)/5;
+
+    [y, ~] = measure(M2.AK, x, nu);
+    xh = reg_recon(M2.AK, y, lambda);
+    errM2 = errM2 + norm(xh - x)/norm(x)/5;
+
+    [y, ~] = measure(M3.AK, x, nu);
+    xh = reg_recon(M3.AK, y, lambda);
+    errM3 = errM3 + norm(xh - x)/norm(x)/5;
+end
+
+fprintf("Full: |K| = %d, relative error = %.4f\n", size(F.AK, 1), errF);
+fprintf("M2:   |K| = %d, relative error = %.4f\n", size(M2.AK, 1), errM2);
+fprintf("M3:   |K| = %d, relative error = %.4f\n", size(M3.AK, 1), errM3);
+
+% Recoverability maps on a common scale
+figure;
+tl = tiledlayout(1, 3);
+
+nexttile;
+imshow(reshape(F.recoverabilty_map, [p, p]), [0 1]);
+title("Full scanner");
+
+nexttile;
+imshow(reshape(M2.recoverabilty_map, [p, p]), [0 1]);
+title("M2: top blocked");
+
+nexttile;
+imshow(reshape(M3.recoverabilty_map, [p, p]), [0 1]);
+title("M3: bottom + left only");
+
+cb = colorbar;
+cb.Layout.Tile = 'east';
+
+% PSFs: one pixel near the blocked (top) side, one on the opposite side
+k_top = 4 + (32-1)*p;
+k_bottom = 61 + (32-1)*p;
 
 figure;
-imshow(reshape(M3.recoverabilty_map, [p, p]), [0 1]);
-title("Recoverability, top side blocked");
-fprintf("mean = %.3f, min = %.3f\n", mean(M3.recoverabilty_map), min(M3.recoverabilty_map));
+subplot(2,2,1);
+imshow(reshape(F.Z(:, k_top), [p, p]), [0 1]);
+title("near top, full");
+
+subplot(2,2,2);
+imshow(reshape(M2.Z(:, k_top), [p, p]), [0 1]);
+title("near top, M2");
+
+subplot(2,2,3);
+imshow(reshape(F.Z(:, k_bottom), [p, p]), [0 1]);
+title("near bottom, full");
+
+subplot(2,2,4);
+imshow(reshape(M2.Z(:, k_bottom), [p, p]), [0 1]);
+title("near bottom, M2");
+
+fprintf("R_jj near top:    full = %.3f, M2 = %.3f\n", F.Z(k_top, k_top), M2.Z(k_top, k_top));
+fprintf("R_jj near bottom: full = %.3f, M2 = %.3f\n", F.Z(k_bottom, k_bottom), M2.Z(k_bottom, k_bottom));
+
+% M2 at lambda = 10: anomaly near top (blocked), middle, bottom (opposite)
+lam2 = 10;
+r = 3;
+a = 0.1;
+margin = 3;
+ypos = [0.9, 0.5, 0.1];
+Mmat = M2.G + lam2*eye(n);
+
+figure;
+for t = 1:3
+    c = [0.5, ypos(t)];
+    delta = add_anomaly(zeros(n,1), c, r, a);
+    bigdisk = add_anomaly(zeros(n,1), c, r + margin, 1);
+    bgmask = (bigdisk == 0);
+
+    rng(0);
+    [CR, sig, CNR] = detectability(M2.AK, lam2, delta, nu, bgmask);
+    fprintf("y = %.1f: CR = %.3f, sigma_bg = %.4g, CNR = %.2f\n", ypos(t), CR, sig, CNR);
+
+    Rdelta = Mmat \ (M2.AK' * (M2.AK * delta));
+    subplot(1,3,t);
+    imshow(reshape(Rdelta, [p, p]), [0 a]);
+    title(sprintf("y = %.1f, CR = %.2f, CNR = %.1f", ypos(t), CR, CNR));
+end
+
+%% E8
+
+nu = 0.01;
+lambda = 1;
+fs = [0, 0.25, 0.5, 0.75, 0.9];
+x = reshape(make_phantom(p, "shepp"), [], 1);
+rng(1);
+
+% M1: error vs |K|
+sizeK = zeros(1, 5);
+errM1 = zeros(1, 5);
+for i = 1:5
+    for d = 1:3
+        keep = rand(m, 1) >= fs(i);
+        AK = A(keep, :);
+        [y, ~] = measure(AK, x, nu);
+        xh = reg_recon(AK, y, lambda);
+        errM1(i) = errM1(i) + norm(xh - x)/norm(x)/3;
+        sizeK(i) = sizeK(i) + sum(keep)/3;
+    end
+    fprintf("M1, f = %.2f: |K| = %.0f, relative error = %.4f\n", fs(i), sizeK(i), errM1(i));
+end
+
+% M2
+errM2 = 0;
+for d = 1:3
+    [y, ~] = measure(M2.AK, x, nu);
+    xh = reg_recon(M2.AK, y, lambda);
+    errM2 = errM2 + norm(xh - x)/norm(x)/3;
+end
+sizeM2 = size(M2.AK, 1);
+fprintf("M2: |K| = %d, relative error = %.4f\n", sizeM2, errM2);
+
+figure;
+hold on;
+plot(sizeK, errM1, '-o');
+plot(sizeM2, errM2, 'rs', 'MarkerSize', 10, 'MarkerFaceColor', 'r');
+xline(n, '--k');
+xlabel("|K|");
+ylabel("relative error");
+legend("M1 random dropout", "M2 top blocked", "|K| = n");
+hold off;
+
+% M1 at f = 0.5 (close |K| as M2): recoverability map
+rng(2);
+keep = rand(m, 1) >= 0.5;
+Mh.AK = A(keep, :);
+Mh.G = full(Mh.AK' * Mh.AK);
+Mh.Z = (Mh.G + lambda*eye(n)) \ Mh.G;
+Mh.map = diag(Mh.Z);
+
+figure;
+tl = tiledlayout(1, 2);
+nexttile;
+imshow(reshape(Mh.map, [p, p]), [0 1]);
+title("M1, f = 0.5");
+nexttile;
+imshow(reshape(M2.recoverabilty_map, [p, p]), [0 1]);
+title("M2: top blocked");
+cb = colorbar;
+cb.Layout.Tile = 'east';
+
+% Overlaps of the kept rows
+C1 = full(Mh.AK * Mh.AK');
+nrm1 = sqrt(diag(C1));
+C1 = C1 ./ (nrm1 * nrm1');
+
+C2 = full(M2.AK * M2.AK');
+nrm2 = sqrt(diag(C2));
+C2 = C2 ./ (nrm2 * nrm2');
+
+fprintf("mean off-diagonal cosine: M1 = %.4f, M2 = %.4f\n", ...
+    mean(C1(~eye(size(C1)))), mean(C2(~eye(size(C2)))));
+
+figure;
+subplot(1,2,1);
+imshow(C1, [0 1]);
+title("Overlaps, M1 f = 0.5");
+subplot(1,2,2);
+imshow(C2, [0 1]);
+title("Overlaps, M2");
