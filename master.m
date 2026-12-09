@@ -478,3 +478,94 @@ for w = 1:2
     end
 end
 
+%% D2
+
+A = make_forward(clinical.P,clinical.Q,clinical.D,clinical.sharp);
+m = size(A, 1);
+n = size(A, 2);
+p = clinical.p;
+q = clinical.q;
+lambda = 1;
+
+% M1
+
+fs = [0, 0.1, 0.3, 0.5, 0.7];
+rng(0);
+
+figure;
+for i = 1:5
+    f = fs(i);
+
+    keep = rand(m, 1) >= f;
+    AK = A(keep, :);
+
+    G = AK' * AK;
+    Z = (G + lambda*eye(n)) \ G;
+    recoverabilty_map1 = diag(Z);
+
+    subplot(1, 5, i);
+    imshow(reshape(recoverabilty_map1, [p, p]), [0 1]);
+    title("f = " + f);
+
+    fprintf("f = %.1f: kept %d of %d, mean = %.3f, min = %.3f\n", f, sum(keep), m, mean(recoverabilty_map1), min(recoverabilty_map1));
+end
+
+% M2
+
+side = zeros(4*q, 1);
+for edge = 1:4
+    side((edge-1)*q + 1 : edge*q) = edge;
+end
+
+ia = zeros(m, 1);
+ib = zeros(m, 1);
+row = 1;
+for edge_i = 1:3
+    for i = 1:q
+        index_i = (edge_i - 1)*q + i;
+        for edge_j = (edge_i + 1):4
+            for j = 1:q
+                index_j = (edge_j - 1)*q + j;
+                ia(row) = index_i;
+                ib(row) = index_j;
+                row = row + 1;
+            end
+        end
+    end
+end
+
+top = 3;
+lost = (side(ia) == top) | (side(ib) == top);
+keep = ~lost;
+fprintf("lost %d of %d measurements\n", sum(lost), m);
+
+AK = A(keep, :);
+G = full(AK' * AK);
+Z = (G + lambda*eye(n)) \ G;
+recoverabilty_map2 = diag(Z);
+
+figure;
+imshow(reshape(recoverabilty_map2, [p, p]), [0 1]);
+title("Recoverability, top side blocked");
+fprintf("mean = %.3f, min = %.3f\n", mean(recoverabilty_map2), min(recoverabilty_map2));
+
+% M3
+
+bottom = 1;
+right = 2;
+top = 3;
+left = 4;
+
+lost = (side(ia) == top) | (side(ib) == top) | (side(ia) == right) | (side(ib) == right);
+keep = ~lost;
+fprintf("lost %d of %d measurements\n", sum(lost), m);
+
+AK = A(keep, :);
+G = full(AK' * AK);
+Z = (G + lambda*eye(n)) \ G;
+recoverabilty_map3 = diag(Z);
+
+figure;
+imshow(reshape(recoverabilty_map3, [p, p]), [0 1]);
+title("Recoverability, top side blocked");
+fprintf("mean = %.3f, min = %.3f\n", mean(recoverabilty_map3), min(recoverabilty_map3));

@@ -17,8 +17,7 @@ for edge_i = 1:3
         index_i = (edge_i - 1)*q + i;
         for edge_j = (edge_i + 1):4
             for j = 1:q
-                index_j = (edge_j - 1)*q + j;
-                
+                index_j = (edge_j - 1)*q + j; 
                 Q(row, :) = sensors(index_i, :);
                 D(row, :) = sensors(index_j, :);
                 row = row + 1;
