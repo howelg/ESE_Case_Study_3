@@ -25,25 +25,15 @@ clinical.blurry = 3 / clinical.p;
 
 %% Making P 
 
-bench.P = zeros(bench.n, 2);
-for i = 1:bench.p
-    for j = 1:bench.p
-        k = i + (j-1)*(bench.p);
-        l = (j-0.5)/bench.p;
-        r = 1- ((i - 0.5)/bench.p);
-        bench.P(k, :) = [l, r];
-    end
-end
+k = (1:bench.n)';
+i = mod(k-1, bench.p) + 1;
+j = floor((k-1)/bench.p) + 1;
+bench.P = [(j - 0.5)/bench.p, 1 - (i - 0.5)/bench.p];
 
-clinical.P = zeros(clinical.n, 2);
-for i = 1:clinical.p
-    for j = 1:clinical.p
-        k = i + (j-1)*(clinical.p);
-        l = (j-0.5)/clinical.p;
-        r = 1- ((i - 0.5)/clinical.p);
-        clinical.P(k, :) = [l, r];
-    end
-end
+k = (1:clinical.n)';
+i = mod(k-1, clinical.p) + 1;
+j = floor((k-1)/clinical.p) + 1;
+clinical.P = [(j - 0.5)/clinical.p, 1 - (i - 0.5)/clinical.p];
 
 %% Making A
 
@@ -80,7 +70,7 @@ imshow(map);
 title("Shallow Ray");
 
 figure;
-imshow(A_clinSharp' * 1);
+imshow(reshape(A_clinSharp' * ones(clinical.m, 1), [clinical.p, clinical.p]), []);
 title("Sharp Coverage Map");
 
 %% Clinical Blurry
@@ -112,9 +102,8 @@ imshow(map);
 title("Shallow Ray");
 
 figure;
-imshow(A_clinBlurry' * 1);
+imshow(reshape(A_clinBlurry' * ones(clinical.m, 1), [clinical.p, clinical.p]), []);
 title("Blurry Coverage Map");
-
 %% Calculations
 A_benchSharp = make_forward(bench.P, bench.Q, bench.D, bench.sharp);
 cosTheta = (A_benchSharp * A_benchSharp') ./ (vecnorm(A_benchSharp,2,2) * vecnorm(A_benchSharp,2,2)');
@@ -224,15 +213,10 @@ x = reshape(X0_bench, [], 1);
 
 % Making P 
 
-P = zeros(bench.n, 2);
-for i = 1:p
-    for j = 1:p
-        k = i + (j-1)*(p);
-        l = (j-0.5)/p;
-        r = 1- ((i - 0.5)/p);
-        P(k, :) = [l, r];
-    end
-end
+k = (1:p^2)';
+i = mod(k-1, p) + 1;
+j = floor((k-1)/p) + 1;
+P = [(j - 0.5)/p, 1 - (i - 0.5)/p];
 
 % Timing test
 
@@ -395,7 +379,7 @@ x0 = reshape(make_phantom(clinical.p, "shepp"), [], 1);
 nu = 0.01;
 lambda = 1;
 r = 3;
-c = rand(1,2);
+c = [0.7, 0.35];
 x = add_anomaly(x0,c,r,0.1);
 delta = x - x0;
 
@@ -417,10 +401,10 @@ title("Anomaly")
 
 lambdas = [0.1, 1, 10, 100, 1000];
 detectability_data = zeros(5,3);
-c = rand(1,2);
 
+nu = 0.01;
+nu_abs = nu * norm(A*x0) / sqrt(size(A,1));
 for i = 1:5
-    nu = 0.01;
     x = add_anomaly(x0,c,r,0.1);
     delta = x - x0;
 
@@ -428,7 +412,7 @@ for i = 1:5
     bigdisk = add_anomaly(zeros(n,1), c, r + margin, 1);
     bgmask = (bigdisk == 0);
 
-    [CR, sig, CNR] = detectability(A, lambdas(i), delta, nu, bgmask);
+    [CR, sig, CNR] = detectability(A, lambdas(i), delta, nu_abs, bgmask);
     detectability_data(i,:) = [CR, sig, CNR];
 end
 
@@ -438,7 +422,6 @@ lambda = 10;
 nu = 0.01;
 rs = [1 2 3 5];
 as = [0.05 0.1 0.2];
-c = rand(1,2);
 margin = 3;
 n = clinical.n;
 ws = [clinical.sharp, clinical.blurry];
@@ -446,6 +429,7 @@ wnames = ["sharp", "blurry"];
 
 for w = 1:2
     A = make_forward(clinical.P, clinical.Q, clinical.D, ws(w));
+    nu_abs = nu * norm(A*x0) / sqrt(size(A,1));
     CRt = zeros(4, 3);
     sigt = zeros(4, 3);
     CNRt = zeros(4, 3);
@@ -456,7 +440,7 @@ for w = 1:2
         for ia = 1:3
             delta = add_anomaly(zeros(n,1), c, rs(ir), as(ia));
             rng(0);                                  % same noise for every call
-            [CR, sig, CNR] = detectability(A, lambda, delta, nu, bgmask);
+            [CR, sig, CNR] = detectability(A, lambda, delta, nu_abs, bgmask);
             CRt(ir, ia) = CR;
             sigt(ir, ia) = sig;
             CNRt(ir, ia) = CNR;
@@ -849,3 +833,18 @@ title("Strongest");
 subplot(1, 3, 3);
 imshow(reshape(full(sum(A(S3, :), 1)), [p p]), []);
 title("Evenly spaced");
+
+%% Our Design
+
+D = make_scanner(1);
+A = D.A;
+S = choose_measurements(A, m);
+J = score_design(D, S);
+
+%% Publish and Get Figures
+
+% publish('master.m', 'pdf');
+
+root = fileparts(mfilename('fullpath'));
+saveAllFigures(fullfile(root, 'Figures'));
+
