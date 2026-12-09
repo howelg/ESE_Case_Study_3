@@ -489,7 +489,7 @@ lambda = 1;
 
 % M1
 
-fs = [0, 0.1, 0.3, 0.5, 0.7];
+fs = [0, 25, 0.5, 0.75, 0.9];
 rng(0);
 
 figure;
@@ -512,6 +512,7 @@ end
 
 % M2
 
+% Assign Sides to Detectors (Same looping as in make Q and D)
 side = zeros(4*q, 1);
 for edge = 1:4
     side((edge-1)*q + 1 : edge*q) = edge;
@@ -539,15 +540,15 @@ lost = (side(ia) == top) | (side(ib) == top);
 keep = ~lost;
 fprintf("lost %d of %d measurements\n", sum(lost), m);
 
-AK = A(keep, :);
-G = full(AK' * AK);
-Z = (G + lambda*eye(n)) \ G;
-recoverabilty_map2 = diag(Z);
+M2.AK = A(keep, :);
+M2.G = full(AK' * AK);
+M2.Z = (G + lambda*eye(n)) \ G;
+M2.recoverabilty_map = diag(Z);
 
 figure;
-imshow(reshape(recoverabilty_map2, [p, p]), [0 1]);
+imshow(reshape(M2.recoverabilty_map, [p, p]), [0 1]);
 title("Recoverability, top side blocked");
-fprintf("mean = %.3f, min = %.3f\n", mean(recoverabilty_map2), min(recoverabilty_map2));
+fprintf("mean = %.3f, min = %.3f\n", mean(M2.recoverabilty_map), min(M2.recoverabilty_map));
 
 % M3
 
@@ -556,16 +557,16 @@ right = 2;
 top = 3;
 left = 4;
 
-lost = (side(ia) == top) | (side(ib) == top) | (side(ia) == right) | (side(ib) == right);
-keep = ~lost;
+M3.lost = (side(ia) == top) | (side(ib) == top) | (side(ia) == right) | (side(ib) == right);
+M3.keep = ~lost;
 fprintf("lost %d of %d measurements\n", sum(lost), m);
 
-AK = A(keep, :);
-G = full(AK' * AK);
-Z = (G + lambda*eye(n)) \ G;
-recoverabilty_map3 = diag(Z);
+M3.AK = A(keep, :);
+M3.G = full(AK' * AK);
+M3.Z = (G + lambda*eye(n)) \ G;
+M3.recoverabilty_map = diag(Z);
 
 figure;
-imshow(reshape(recoverabilty_map3, [p, p]), [0 1]);
+imshow(reshape(M3.recoverabilty_map, [p, p]), [0 1]);
 title("Recoverability, top side blocked");
-fprintf("mean = %.3f, min = %.3f\n", mean(recoverabilty_map3), min(recoverabilty_map3));
+fprintf("mean = %.3f, min = %.3f\n", mean(M3.recoverabilty_map), min(M3.recoverabilty_map));
