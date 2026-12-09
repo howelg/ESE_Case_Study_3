@@ -750,3 +750,102 @@ title("Overlaps, M1 f = 0.5");
 subplot(1,2,2);
 imshow(C2, [0 1]);
 title("Overlaps, M2");
+
+%% Simple Strategies
+
+nscan = 20;
+m = 150;
+J = zeros(nscan, 3);
+meancos = zeros(nscan, 3);
+
+for seed = 1:nscan
+    D = make_scanner(seed);
+    A = D.A;
+    M = size(A, 1);
+    n = size(A, 2);
+
+    % Random
+    rng(seed);
+    [~, order] = sort(rand(M, 1));
+    S1 = order(1:m);
+
+    % Strongest
+    rowsum = A * ones(n, 1);
+    [~, order] = sort(rowsum, 'descend');
+    S2 = order(1:m);
+
+    % Evenly spaced 
+    S3 = round(linspace(1, M, m))';
+
+    J(seed, 1) = score_design(D, S1);
+    J(seed, 2) = score_design(D, S2);
+    J(seed, 3) = score_design(D, S3);
+
+    % diagnostic: mean overlap (cosine) between the chosen rows
+    chosen = {S1, S2, S3};
+    for s = 1:3
+        As = full(A(chosen{s}, :));
+        C = As * As';
+        nrm = sqrt(diag(C));
+        nrm(nrm == 0) = 1;                  % avoid dividing by zero for empty rows
+        C = C ./ (nrm * nrm');
+        meancos(seed, s) = mean(C(~eye(m)));
+    end
+end
+
+names = {"Random", "Strongest", "Evenly Spaced"};
+for s = 1:3
+    fprintf("%s: mean J = %.2f, worst J = %.2f, best J = %.2f, mean cosine = %.3f\n", ...
+        names{s}, mean(J(:, s)), min(J(:, s)), max(J(:, s)), mean(meancos(:, s)));
+end
+
+% Plot the score distributions
+figure;
+plot(1:nscan, J(:, 1), '-o', 1:nscan, J(:, 2), '-s', 1:nscan, J(:, 3), '-^');
+xlabel("scanner (seed)");
+ylabel("J (% error reduction vs random)");
+legend("Random", "Strongest", "Evenly Spaced");
+yline(0, '--k');
+
+figure;
+for s = 1:3
+    subplot(1, 3, s);
+    histogram(J(:, s));
+    xlabel("J");
+    ylabel("number of scanners");
+    title(names{s});
+end
+
+% Sensitivity maps chosen by one failing strategy (strongest) on one scanner
+D = make_scanner(1);
+A = D.A;
+p = D.p;
+n = size(A, 2);
+M = size(A, 1);
+rowsum = A * ones(n, 1);
+[~, order] = sort(rowsum, 'descend');
+S2 = order(1:m);
+
+figure;
+for t = 1:6
+    subplot(2, 3, t);
+    imshow(reshape(full(A(S2(t), :)), [p p]), []);
+    title("Strongest row " + t);
+end
+
+% Coverage (sum of the chosen rows' maps) for all three strategies
+rng(1);
+[~, order] = sort(rand(M, 1));
+S1 = order(1:m);
+S3 = round(linspace(1, M, m))';
+
+figure;
+subplot(1, 3, 1);
+imshow(reshape(full(sum(A(S1, :), 1)), [p p]), []);
+title("Random");
+subplot(1, 3, 2);
+imshow(reshape(full(sum(A(S2, :), 1)), [p p]), []);
+title("Strongest");
+subplot(1, 3, 3);
+imshow(reshape(full(sum(A(S3, :), 1)), [p p]), []);
+title("Evenly spaced");
