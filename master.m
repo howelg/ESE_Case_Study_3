@@ -836,10 +836,107 @@ title("Evenly spaced");
 
 %% Our Design
 
-D = make_scanner(1);
+% Evaluation
+
+nscan = 20;
+m = 150;
+lambda = 0.1;
+names = {"Random", "Strongest", "Evenly Spaced", "Our design"};
+
+Jall = zeros(nscan, 4);
+meancosall = zeros(nscan, 4);
+meanrec = zeros(nscan, 4);
+minrec = zeros(nscan, 4);
+tdesign = zeros(nscan, 1);
+Sall = cell(nscan, 4);
+
+for seed = 1:nscan
+    D = make_scanner(seed);
+    A = D.A;
+    M = size(A, 1);
+    n = size(A, 2);
+    
+    % Random
+    rng(seed);
+    [~, order] = sort(rand(M, 1));
+    S1 = order(1:m);
+
+    % Strongest
+    rowsum = A * ones(n, 1);
+    [~, order] = sort(rowsum, 'descend');
+    S2 = order(1:m);
+
+    % Evenly spaced
+    S3 = round(linspace(1, M, m))';
+
+    tic;
+    S4 = choose_measurements(A, m);
+    tdesign(seed) = toc;
+
+    sets = {S1, S2, S3, S4};
+    for s = 1:4
+        S = sets{s};
+        Sall{seed, s} = S;
+        Jall(seed, s) = score_design(D, S);
+
+        AK = full(A(S, :));
+
+        % overlap between the chosen rows
+        C = AK * AK';
+        nrm = sqrt(diag(C));
+        nrm(nrm == 0) = 1;
+        C = C ./ (nrm * nrm');
+        meancosall(seed, s) = mean(C(~eye(m)));
+
+        % recoverability of the chosen rows
+        G = AK' * AK;
+        Z = (G + lambda*eye(n)) \ G;
+        rec = diag(Z);
+        meanrec(seed, s) = mean(rec);
+        minrec(seed, s) = min(rec);
+    end
+
+    fprintf("seed %2d (w = %.2f): J = %7.2f %7.2f %7.2f %7.2f\n", seed, D.w, Jall(seed, :));
+end
+
+fprintf("\nlargest time for choose_measurements: %.2f s\n", max(tdesign));
+
+for s = 1:4
+    fprintf("%-14s mean J = %6.2f, worst J = %6.2f, mean cos = %.3f, mean diag(R_K) = %.3f, mean min diag(R_K) = %.3f\n", ...
+        names{s}, mean(Jall(:, s)), min(Jall(:, s)), mean(meancosall(:, s)), mean(meanrec(:, s)), mean(minrec(:, s)));
+end
+
+% score per scanner
+figure;
+plot(1:nscan, Jall(:, 1), '-o', 1:nscan, Jall(:, 2), '-s', 1:nscan, Jall(:, 3), '-^', 1:nscan, Jall(:, 4), '-d');
+xlabel("scanner (seed)");
+ylabel("J (% error reduction vs random)");
+legend(names);
+yline(0, '--k');
+
+% coverage and recoverability for the worst scanner for our design
+[~, sw] = min(Jall(:, 4));
+D = make_scanner(sw);
 A = D.A;
-S = choose_measurements(A, m);
-J = score_design(D, S);
+p = D.p;
+n = size(A, 2);
+
+figure;
+for s = 1:4
+    AK = full(A(Sall{sw, s}, :));
+    cov = ones(1, m) * (AK.^2);
+    G = AK' * AK;
+    Z = (G + lambda*eye(n)) \ G;
+
+    subplot(2, 4, s);
+    imshow(reshape(cov, [p p]), []);
+    title(names{s} + " coverage");
+
+    subplot(2, 4, 4 + s);
+    imshow(reshape(diag(Z), [p p]), [0 1]);
+    title(names{s} + " diag(R_K)");
+end
+sgtitle("Worst scanner for our design: seed " + sw);
 
 %% Publish and Get Figures
 

@@ -1,22 +1,23 @@
-function [S] = choose_measurements(A,m)
+function S = choose_measurements(A, m)
+    A = full(A);
+    M = size(A, 1);
 
-M = size(A, 1);
-n = size(A, 2);
+    row_norm = sqrt(sum(A.^2, 2));
+    safe_row_norm = row_norm;
+    safe_row_norm(safe_row_norm == 0) = 1;
+    cos_between_rows = (A * A') ./ (safe_row_norm * safe_row_norm');
 
-coverage = zeros(n,1);
-chosen = false(M, 1);
-S = zeros(m, 1);
-
-A_squared = A.^2;
+    chosen = false(M, 1);
+    S = zeros(m, 1);
+    maxcos = zeros(M, 1);
 
     for t = 1:m
-        w = 1 ./ (coverage + 1e-6);
-        score = A_squared * w;
+        score = row_norm .* (1 - maxcos);
         score(chosen) = -Inf;
 
         [~, k] = max(score);
         S(t) = k;
         chosen(k) = true;
-        coverage = coverage + A_squared(k, :)';
+        maxcos = max(maxcos, cos_between_rows(:, k));
     end
 end
