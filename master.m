@@ -434,3 +434,47 @@ end
 
 % E6
 
+lambda = 10;
+nu = 0.01;
+rs = [1 2 3 5];
+as = [0.05 0.1 0.2];
+c = rand(1,2);
+margin = 3;
+n = clinical.n;
+ws = [clinical.sharp, clinical.blurry];
+wnames = ["sharp", "blurry"];
+
+for w = 1:2
+    A = make_forward(clinical.P, clinical.Q, clinical.D, ws(w));
+    CRt = zeros(4, 3);
+    sigt = zeros(4, 3);
+    CNRt = zeros(4, 3);
+
+    for ir = 1:4
+        bigdisk = add_anomaly(zeros(n,1), c, rs(ir) + margin, 1);
+        bgmask = (bigdisk == 0);
+        for ia = 1:3
+            delta = add_anomaly(zeros(n,1), c, rs(ir), as(ia));
+            rng(0);                                  % same noise for every call
+            [CR, sig, CNR] = detectability(A, lambda, delta, nu, bgmask);
+            CRt(ir, ia) = CR;
+            sigt(ir, ia) = sig;
+            CNRt(ir, ia) = CNR;
+        end
+    end
+
+    fprintf("\n%s w, lambda = %g\n", wnames(w), lambda);
+    disp("CR (rows: r = 1,2,3,5; cols: a = 0.05,0.1,0.2)");   disp(CRt);
+    disp("sigma_bg");                                          disp(sigt);
+    disp("CNR");                                               disp(CNRt);
+
+    for ir = 1:4
+        ia = find(CNRt(ir, :) >= 4, 1);       % first (smallest) a that passes
+        if isempty(ia)
+            fprintf("  r = %d: no a reaches CNR >= 4\n", rs(ir));
+        else
+            fprintf("  r = %d: smallest passing a = %g (CNR = %.2f)\n", rs(ir), as(ia), CNRt(ir, ia));
+        end
+    end
+end
+
