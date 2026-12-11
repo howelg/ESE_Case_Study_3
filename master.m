@@ -941,7 +941,7 @@ sgtitle("Worst scanner for our design: seed " + sw);
 %% Publish and Get Figures
 
 % publish('master.m', 'pdf');
-
+% 
 % root = fileparts(mfilename('fullpath'));
 % saveAllFigures(fullfile(root, 'Figures'));
 
