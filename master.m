@@ -254,6 +254,12 @@ rel_error = norm(xh-x)/norm(x);
 max_err = max(abs(R-eye(size(R))), [], "all");
 disp("Relative Error: " + rel_error + "\n Max Error: " + max_err);
 
+A_sharp = make_forward(bench.P,bench.Q,bench.D,bench.sharp);
+R_sharp = ((A_sharp' * A_sharp) \ A_sharp') * A_sharp;
+rel_error_sharp = norm(R_sharp*x - x)/norm(x);
+max_err_sharp = max(abs(R_sharp - eye(size(R_sharp))), [], "all");
+fprintf("Sharp: Relative Error = %.3g, Max Error = %.3g\n", rel_error_sharp, max_err_sharp);
+
 %E2
 %REMEMBER TO ADD BAD FIG LATER
 nus = [0.001, 0.01, 0.05];
@@ -275,6 +281,7 @@ for i = 1:size(nus, 2)
     avg_thumb_errors = mean(thumb_errors);
     avg_thumb_errors_v = mean(thumb_error_v);
     amplication_factor = avg_error/nu;
+    fprintf("nu = %g: avg relative error = %.4f, error/nu = %.2f\n", nu, avg_error, amplication_factor);
     disp("Difference between errors: " + (avg_thumb_errors)/avg_thumb_errors_v);
     
 end
@@ -415,6 +422,8 @@ for i = 1:5
     [CR, sig, CNR] = detectability(A, lambdas(i), delta, nu_abs, bgmask);
     detectability_data(i,:) = [CR, sig, CNR];
 end
+disp("CR, sigma_bg, CNR (rows: lambda = 0.1, 1, 10, 100, 1000)");
+disp(detectability_data);
 
 % E6
 
@@ -637,6 +646,7 @@ ypos = [0.9, 0.5, 0.1];
 Mmat = M2.G + lam2*eye(n);
 
 figure;
+nu_abs = nu * norm(M2.AK * x) / sqrt(size(M2.AK, 1));
 for t = 1:3
     c = [0.5, ypos(t)];
     delta = add_anomaly(zeros(n,1), c, r, a);
@@ -644,7 +654,7 @@ for t = 1:3
     bgmask = (bigdisk == 0);
 
     rng(0);
-    [CR, sig, CNR] = detectability(M2.AK, lam2, delta, nu, bgmask);
+    [CR, sig, CNR] = detectability(M2.AK, lam2, delta, nu_abs, bgmask);
     fprintf("y = %.1f: CR = %.3f, sigma_bg = %.4g, CNR = %.2f\n", ypos(t), CR, sig, CNR);
 
     Rdelta = Mmat \ (M2.AK' * (M2.AK * delta));
