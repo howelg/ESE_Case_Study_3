@@ -263,29 +263,36 @@ fprintf("Sharp: Relative Error = %.3g, Max Error = %.3g\n", rel_error_sharp, max
 %E2
 %REMEMBER TO ADD BAD FIG LATER
 nus = [0.001, 0.01, 0.05];
-for i = 1:size(nus, 2)
-    nu = nus(i);
-    errors = zeros(20, 1);
-    thumb_errors = zeros(20, 1);
-    thumb_error_v = zeros(20,1);
-    for j = 1:20
-        [y,v] = measure(A,x,nu);
-        xh = A_dagger*y;
-        rel_error = norm(xh-x)/norm(x);
-        errors(j) = rel_error;
+Aloop = {A_benchSharp, A_benchBlurry};
+   for o = 1:2
+       A = Aloop{o};
+       A_dagger = (A' * A) \ A';
+    for i = 1:size(nus, 2)
+        nu = nus(i);
+        errors = zeros(20, 1);
+        thumb_errors = zeros(20, 1);
+        thumb_error_v = zeros(20,1);
+        for j = 1:20
+            [y,v] = measure(A,x,nu);
+            xh = A_dagger*y;
+            rel_error = norm(xh-x)/norm(x);
+            errors(j) = rel_error;
+            
+            thumb_errors(j) = rms(v)*norm(A_dagger, 'fro');
+            thumb_error_v(j) = norm(A_dagger * v);
+        end
+        avg_error = mean(errors); 
+        avg_thumb_errors = mean(thumb_errors);
+        avg_thumb_errors_v = mean(thumb_error_v);
+        amplication_factor = avg_error/nu;
+        fprintf("nu = %g: avg relative error = %.4f, error/nu = %.2f\n", nu, avg_error, amplication_factor);
+        disp("Ddifference between errors: " + (avg_thumb_errors)/avg_thumb_errors_v);
         
-        thumb_errors(j) = rms(v)*norm(A_dagger, 'fro');
-        thumb_error_v(j) = norm(A_dagger * v);
     end
-    avg_error = mean(errors); 
-    avg_thumb_errors = mean(thumb_errors);
-    avg_thumb_errors_v = mean(thumb_error_v);
-    amplication_factor = avg_error/nu;
-    fprintf("nu = %g: avg relative error = %.4f, error/nu = %.2f\n", nu, avg_error, amplication_factor);
-    disp("Difference between errors: " + (avg_thumb_errors)/avg_thumb_errors_v);
-    
-end
+   end
 
+
+%is bad one
 figure;
 subplot(1,2,1);
 imshow(X0_bench);
