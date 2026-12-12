@@ -962,3 +962,43 @@ sgtitle("Worst scanner for our design: seed " + sw);
 % root = fileparts(mfilename('fullpath'));
 % saveAllFigures(fullfile(root, 'Figures'));
 
+%% Q1
+nu = 0.01;
+lams = [0.1, 1, 10, 100];
+nd = 3;
+A_model = make_forward(clinical.P, clinical.Q, clinical.D, clinical.sharp);
+A_true = make_forward(clinical.P, clinical.Q, clinical.D, 1.3*clinical.sharp);
+xq = reshape(make_phantom(clinical.p, "shepp"), [], 1);
+err_same = zeros(1, 4);
+err_mis = zeros(1, 4);
+res_same = zeros(1, 4);
+res_mis = zeros(1, 4);
+vn_same = zeros(1, 4);
+vn_mis = zeros(1, 4);
+rng(0);
+for k = 1:4
+    for d = 1:nd
+        [y1, v1] = measure(A_model, xq, nu);   % data from the same A we invert
+        [y2, v2] = measure(A_true, xq, nu);    % data from the wider A
+        xh1 = reg_recon(A_model, y1, lams(k));
+        xh2 = reg_recon(A_model, y2, lams(k));
+        err_same(k) = err_same(k) + norm(xh1 - xq)/norm(xq)/nd;
+        err_mis(k) = err_mis(k) + norm(xh2 - xq)/norm(xq)/nd;
+        res_same(k) = res_same(k) + norm(A_model*xh1 - y1)/nd;
+        res_mis(k) = res_mis(k) + norm(A_model*xh2 - y2)/nd;
+        vn_same(k) = vn_same(k) + norm(v1)/nd;
+        vn_mis(k) = vn_mis(k) + norm(v2)/nd;
+    end
+end
+fprintf("\n%-8s | %-22s | %-22s\n", "", "data from w", "data from 1.3w");
+fprintf("%-8s | %-10s %-11s | %-10s %-11s\n", "lambda", "error", "resid/|v|", "error", "resid/|v|");
+
+% images at lambda = 10
+[y2, ~] = measure(A_true, xq, nu);
+xh_mis = reg_recon(A_model, y2, 10);
+[y1, ~] = measure(A_model, xq, nu);
+xh_same = reg_recon(A_model, y1, 10);
+figure;
+subplot(1,3,1); imshow(reshape(xq, [clinical.p clinical.p])); title("x");
+subplot(1,3,2); imshow(reshape(xh_same, [clinical.p clinical.p]), []); title("same A");
+subplot(1,3,3); imshow(reshape(xh_mis, [clinical.p clinical.p]), []); title("true w 30% larger");
