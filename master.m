@@ -285,7 +285,7 @@ Aloop = {A_benchSharp, A_benchBlurry};
         avg_thumb_errors = mean(thumb_errors);
         avg_thumb_errors_v = mean(thumb_error_v);
         amplication_factor = avg_error/nu;
-        fprintf("nu = %g: avg relative error = %.4f, error/nu = %.2f\n", nu, avg_error, amplication_factor);
+        fprintf(o+" nu = %g: avg relative error = %.4f, error/nu = %.2f\n", nu, avg_error, amplication_factor);
         disp("Ddifference between errors: " + (avg_thumb_errors)/avg_thumb_errors_v);
         
     end
